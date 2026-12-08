@@ -11,6 +11,7 @@ import typing as t
 from typing import Protocol, runtime_checkable
 
 from jupyter_kernel_client.models import VariableDescription
+from jupyter_kernel_client.state import KernelState
 
 
 @runtime_checkable
@@ -19,6 +20,23 @@ class IJupyterKernelClient(Protocol):
 
     @property
     def execution_state(self) -> str | None: ...
+
+    @property
+    def state(self) -> KernelState: ...
+
+    def wait_for_state(
+        self,
+        state: KernelState | str | t.Iterable[KernelState | str],
+        timeout: float | None = 60.0,
+    ) -> KernelState: ...
+
+    def wait_for_state_change(
+        self,
+        state: KernelState | str | None = None,
+        timeout: float | None = 60.0,
+    ) -> KernelState: ...
+
+    def wait_for_ready(self, timeout: float | None = 60.0) -> None: ...
 
     @property
     def has_kernel(self) -> bool: ...
@@ -77,7 +95,9 @@ class IJupyterKernelClient(Protocol):
 
     def __exit__(self, exc_type, exc_value, exc_tb) -> None: ...
 
-    def start(self, name: str = "python3", path: str | None = None, timeout: float = 60.0) -> None: ...
+    def start(
+        self, name: str = "python3", path: str | None = None, timeout: float = 60.0
+    ) -> None: ...
 
     def stop(
         self,

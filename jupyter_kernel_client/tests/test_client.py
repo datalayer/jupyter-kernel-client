@@ -11,7 +11,7 @@ import pytest
 import numpy as np
 import pandas as pd
 
-from jupyter_kernel_client import JupyterKernelClient, VariableDescription
+from jupyter_kernel_client import JupyterKernelClient, KernelState, VariableDescription
 
 
 def _execute_with_retry(kernel: JupyterKernelClient, code: str, timeout: float = 60.0, attempts: int = 2):
@@ -75,6 +75,18 @@ print(f"Hey {os.environ.get('USER', 'John Smith')} from {node()}.")
         }
     ]
     assert reply["status"] == "ok"
+
+
+def test_kernel_state_and_ready_wait(jupyter_server):
+    port, token = jupyter_server
+
+    with JupyterKernelClient(server_url=f"http://localhost:{port}", token=token) as kernel:
+        kernel.wait_for_ready()
+        assert kernel.state is KernelState.IDLE
+        assert kernel.wait_for_state("idle") is KernelState.IDLE
+
+        kernel.execute("pass")
+        assert kernel.state is KernelState.IDLE
 
 
 def test_list_kernels_client(jupyter_server):

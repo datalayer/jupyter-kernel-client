@@ -6,17 +6,16 @@
 
 # Changelog
 
-## 1.0.3
+## 1.1.0
 
-### Fixed
+### Added
 
-- The websocket listener thread is a daemon thread: a process that opens a kernel
-  connection and never calls `stop_channels()` can still exit.
-- `stop_channels()` sends the close frame and shuts the socket down, waking the
-  listener thread at once, then joins it and closes the socket. It no longer waits
-  for the server's close reply nor, at times, for the join timeout.
+- Expose the live kernel lifecycle as the typed `KernelState` enum on both the
+  high-level and websocket clients.
+- Add race-safe waits for a state, the next state change, and kernel readiness.
+- Document the kernel state lifecycle and waiting APIs.
 
-## Unreleased
+## 1.0.4
 
 ### Fixed
 
@@ -29,6 +28,16 @@
 
 - Moved the Kaggle and Google Colab integrations to `code-sandboxes`. This
   package now contains only generic Jupyter kernel client functionality.
+
+## 1.0.3
+
+### Fixed
+
+- The websocket listener thread is a daemon thread: a process that opens a kernel
+  connection and never calls `stop_channels()` can still exit.
+- `stop_channels()` sends the close frame and shuts the socket down, waking the
+  listener thread at once, then joins it and closes the socket. It no longer waits
+  for the server's close reply nor, at times, for the join timeout.
 
 <!-- <START NEW CHANGELOG ENTRY> -->
 

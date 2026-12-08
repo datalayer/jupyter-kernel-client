@@ -5,7 +5,6 @@
 from __future__ import annotations
 
 import datetime
-import logging
 import os
 import re
 import typing as t
@@ -95,9 +94,9 @@ class KernelHttpManager(LoggingConfigurable):
         else:
             self.__extra_headers = {}
 
-        if 'headers' not in self.__client_kwargs:
-            self.__client_kwargs['headers'] = {}
-        self.__client_kwargs['headers'].update(self.__extra_headers)
+        if "headers" not in self.__client_kwargs:
+            self.__client_kwargs["headers"] = {}
+        self.__client_kwargs["headers"].update(self.__extra_headers)
 
         if kernel_id:
             self.__kernel = {
@@ -160,6 +159,10 @@ class KernelHttpManager(LoggingConfigurable):
             # add kwargs last, for manual overrides
             kw.update(self.__client_kwargs or {})
             self.__client = self.client_factory(**kw)
+            set_state = getattr(self.__client, "set_state", None)
+            kernel = self.kernel
+            if callable(set_state) and kernel is not None:
+                set_state(kernel.get("execution_state"))
 
         return self.__client
 
@@ -180,7 +183,13 @@ class KernelHttpManager(LoggingConfigurable):
 
         self.log.debug("Request kernel at: %s", self.kernel_url)
         try:
-            response = fetch(self.kernel_url, token=self.token, method="GET", timeout=timeout, headers=self.__extra_headers)
+            response = fetch(
+                self.kernel_url,
+                token=self.token,
+                method="GET",
+                timeout=timeout,
+                headers=self.__extra_headers,
+            )
         except HTTPError as error:
             if error.response.status_code == 404:
                 self.log.warning("Kernel not found at: %s", self.kernel_url)
@@ -192,6 +201,10 @@ class KernelHttpManager(LoggingConfigurable):
         self.log.debug("Kernel retrieved: %s", model)
 
         self.__kernel = model
+        if self.__kernel is not None and self.__client:
+            set_state = getattr(self.__client, "set_state", None)
+            if callable(set_state):
+                set_state(self.__kernel.get("execution_state"))
         if self.__kernel is None and self.__client:
             self.__client.stop_channels()
             self.__client = None
@@ -207,7 +220,13 @@ class KernelHttpManager(LoggingConfigurable):
         kernels_url = url_path_join(self.server_url, "api/kernels")
         self.log.debug("Request kernels at: %s", kernels_url)
         try:
-            response = fetch(kernels_url, token=self.token, method="GET", timeout=timeout, headers=self.__extra_headers)
+            response = fetch(
+                kernels_url,
+                token=self.token,
+                method="GET",
+                timeout=timeout,
+                headers=self.__extra_headers,
+            )
         except HTTPError as error:
             self.log.error("Error fetching kernels: %s", error)
             return []
@@ -278,7 +297,13 @@ class KernelHttpManager(LoggingConfigurable):
 
         # If not now and refreshing the model still returns it, try the http way
         try:
-            response = fetch(self.kernel_url, token=self.token, method="DELETE", timeout=timeout, headers=self.__extra_headers)
+            response = fetch(
+                self.kernel_url,
+                token=self.token,
+                method="DELETE",
+                timeout=timeout,
+                headers=self.__extra_headers,
+            )
             self.log.debug(
                 "Shutdown kernel response: %d %s",
                 response.status_code,
@@ -307,7 +332,13 @@ class KernelHttpManager(LoggingConfigurable):
 
         kernel_url = self.kernel_url + "/restart"
         self.log.debug("Request restart kernel at: %s", kernel_url)
-        response = fetch(kernel_url, token=self.token, method="POST", timeout=timeout, headers=self.__extra_headers)
+        response = fetch(
+            kernel_url,
+            token=self.token,
+            method="POST",
+            timeout=timeout,
+            headers=self.__extra_headers,
+        )
         self.log.debug("Restart kernel response: %d %s", response.status_code, response.reason)
 
     def interrupt_kernel(self, timeout: float = REQUEST_TIMEOUT):

@@ -18,6 +18,7 @@ from jupyter_kernel_client.log import get_logger
 from jupyter_kernel_client.manager import KernelHttpManager
 from jupyter_kernel_client.models import VariableDescription
 from jupyter_kernel_client.snippets import SNIPPETS_REGISTRY
+from jupyter_kernel_client.state import KernelState
 from jupyter_kernel_client.utils import UTC
 
 
@@ -191,6 +192,33 @@ class JupyterKernelClient(LoggingConfigurable):
         This can only be trusted after a call to ``JupyterKernelClient.refresh``.
         """
         return self._manager.kernel["execution_state"] if self._manager.kernel else None
+
+    @property
+    def state(self) -> KernelState:
+        """Latest execution state reported by the kernel or Jupyter Server."""
+        if not self._manager.has_kernel:
+            return KernelState.UNKNOWN
+        return self._manager.client.state
+
+    def wait_for_state(
+        self,
+        state: KernelState | str | t.Iterable[KernelState | str],
+        timeout: float | None = REQUEST_TIMEOUT,
+    ) -> KernelState:
+        """Wait until the kernel reaches any requested state."""
+        return self._manager.client.wait_for_state(state, timeout=timeout)
+
+    def wait_for_state_change(
+        self,
+        state: KernelState | str | None = None,
+        timeout: float | None = REQUEST_TIMEOUT,
+    ) -> KernelState:
+        """Wait until the kernel leaves a state and return its new state."""
+        return self._manager.client.wait_for_state_change(state, timeout=timeout)
+
+    def wait_for_ready(self, timeout: float | None = REQUEST_TIMEOUT) -> None:
+        """Wait until the kernel is alive and responsive on all channels."""
+        self._manager.client.wait_for_ready(timeout=timeout)
 
     @property
     def has_kernel(self):
@@ -529,7 +557,7 @@ You can set them yourself using:
             try:
                 return deserialize_object(data, metadata)
             except Exception as e:
-                raise RuntimeError(f"No valid deserialization data found: {e}")
+                raise RuntimeError(f"No valid deserialization data found: {e}") from e
         else:
             raise RuntimeError(f"Failed to get variable {name}.")
 
