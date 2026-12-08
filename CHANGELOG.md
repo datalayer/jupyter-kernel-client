@@ -6,6 +6,15 @@
 
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Add `wait_for_iopub()` and `async_wait_for_iopub()`: wait until a `jupyter_client`
+  kernel client is subscribed to IOPub, so the first request on a new kernel does not
+  lose its output (ZMQ slow joiner). They send `kernel_info_request` until the matching
+  `status` message arrives, within a deadline, and raise `TimeoutError` otherwise.
+
 ## 1.1.0
 
 ### Added
