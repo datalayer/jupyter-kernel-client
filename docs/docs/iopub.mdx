@@ -1,0 +1,44 @@
+---
+sidebar_position: 4
+title: IOPub Readiness
+---
+
+# IOPub Readiness
+
+A `jupyter_client` client that connects to a freshly started kernel can lose the output of
+its first request. IOPub is a ZMQ PUB/SUB pair, and ZMQ drops what the kernel publishes
+before a new subscriber's subscription arrives (the "slow joiner"). The `execute_reply`
+still arrives on the shell channel, but the `stream` and `execute_result` messages do not.
+
+`wait_for_iopub()` closes that gap. It sends a `kernel_info_request` and waits for the
+`status` message the kernel publishes for it, which proves the subscription is live. If no
+status arrives within `resend_interval` seconds (default 0.5), it sends the request again.
+It then consumes the shell replies, so nothing is left on the shell channel.
+
+```python
+from jupyter_client.manager import KernelManager
+from jupyter_kernel_client import wait_for_iopub
+
+km = KernelManager()
+km.start_kernel()
+client = km.client()
+client.start_channels()
+
+wait_for_iopub(client, timeout=30)
+client.execute("print('no output is lost')")
+```
+
+For an asynchronous client (`AsyncKernelManager.client()`), use the awaitable twin:
+
+```python
+from jupyter_kernel_client import async_wait_for_iopub
+
+await async_wait_for_iopub(client, timeout=30)
+```
+
+Both raise `TimeoutError` when the deadline expires. Passing a client of the wrong kind
+raises `TypeError`. IOPub messages that do not match the handshake are discarded, so call
+the function before starting work on the client.
+
+`KernelWebSocketClient` and `JupyterKernelClient` do not need it: the Jupyter Server holds
+the IOPub subscription and nudges it when the websocket opens. Use `wait_for_ready()` there.
