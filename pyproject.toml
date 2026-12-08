@@ -46,6 +46,9 @@ test = [
   "jupyter_server>=2.10,<3",
   "numpy",
   "pandas",
+  # jupyter-mimetypes made pyarrow optional (datalayer/jupyter-mimetypes#11);
+  # the pandas variable tests need it.
+  "pyarrow",
   "pytest>=7.0",
   "pytest-asyncio",
   "pytest-cov",
@@ -144,6 +147,7 @@ test = [
     "jupyter-server>=2.17.0",
     "numpy>=2.0.2",
     "pandas>=2.3.3",
+    "pyarrow",
     "pytest>=8.4.2",
     "pytest-asyncio>=1.2.0",
     "pytest-cov>=7.0.0",
