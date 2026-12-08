@@ -51,6 +51,12 @@ module.exports = {
         },
         {
           type: 'doc',
+          docId: 'state',
+          position: 'left',
+          label: 'Kernel State',
+        },
+        {
+          type: 'doc',
           docId: 'konsole',
           position: 'left',
           label: 'Konsole',

@@ -1,0 +1,98 @@
+---
+sidebar_position: 3
+title: Kernel State
+---
+
+# Kernel State
+
+`JupyterKernelClient.state` exposes the latest execution state reported by the Jupyter
+Server or by the kernel on its IOPub channel. It is a `KernelState` enum, so consumers do
+not need to compare undocumented string literals.
+
+```python
+from jupyter_kernel_client import JupyterKernelClient, KernelState
+
+with JupyterKernelClient(server_url=server_url, token=token) as kernel:
+    kernel.wait_for_ready(timeout=30)
+
+    if kernel.state is KernelState.IDLE:
+        kernel.execute("print('ready')")
+```
+
+`wait_for_ready()` performs a readiness handshake: it waits for the heartbeat, a
+`kernel_info_reply`, and working shell and IOPub channels. It means the kernel is alive and
+responsive. Use `wait_for_state(KernelState.IDLE)` as well when work must not start until
+the kernel is idle.
+
+## Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> unknown: client created
+    unknown --> starting: server starts kernel
+    unknown --> idle: connect to existing kernel
+    starting --> idle: startup complete
+    idle --> busy: request begins
+    busy --> idle: request completes
+    idle --> restarting: restart requested
+    busy --> restarting: restart requested
+    restarting --> starting: process replaced
+    starting --> autorestarting: startup fails
+    autorestarting --> starting: retry
+    autorestarting --> dead: retries exhausted
+    idle --> terminating: shutdown requested
+    busy --> terminating: shutdown requested
+    terminating --> dead: process exits
+    dead --> [*]
+```
+
+The protocol may skip intermediate states, especially when attaching to an existing
+kernel. `unknown` means no authoritative status has arrived yet; it does not mean that the
+kernel is dead. Connection loss is also separate from kernel execution state, so the last
+known state remains available if the websocket closes.
+
+The possible values are:
+
+| State            | Meaning                                                 |
+| ---------------- | ------------------------------------------------------- |
+| `unknown`        | No kernel or server status has been observed yet.       |
+| `starting`       | The kernel process is starting.                         |
+| `idle`           | The kernel can accept work.                             |
+| `busy`           | The kernel is processing a request.                     |
+| `terminating`    | The kernel is shutting down.                            |
+| `restarting`     | A requested restart is in progress.                     |
+| `autorestarting` | The server is retrying after an unexpected kernel exit. |
+| `dead`           | The kernel process is no longer running.                |
+
+## Wait for state changes
+
+Wait for the next transition from the state observed when the call begins:
+
+```python
+next_state = kernel.wait_for_state_change(timeout=30)
+print(next_state.value)
+```
+
+When state was read earlier, pass it back to avoid missing a transition between the read
+and the wait:
+
+```python
+previous = kernel.state
+# Other work may happen here.
+next_state = kernel.wait_for_state_change(previous, timeout=30)
+```
+
+If the kernel has already left `previous`, the second call returns immediately. To wait for
+one or more specific states, use `wait_for_state()`:
+
+```python
+kernel.wait_for_state(KernelState.IDLE, timeout=30)
+
+finished = kernel.wait_for_state(
+    {KernelState.IDLE, KernelState.DEAD},
+    timeout=30,
+)
+```
+
+The waits return the reached `KernelState`. They raise `TimeoutError` when the timeout
+expires; pass `None` to wait without a deadline.

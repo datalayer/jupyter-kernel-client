@@ -13,9 +13,8 @@ Code source:
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone, tzinfo
 import json
-import logging
+from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any
 
 
@@ -59,7 +58,7 @@ def serialize_msg_to_ws_default(msg):
     buffers = []
 
     msg_copy = dict(msg)
-    msg_copy['header']['date'] = str(msg_copy['header']['date'])
+    msg_copy["header"]["date"] = str(msg_copy["header"]["date"])
     orig_buffers = msg_copy.pop("buffers", [])
     json_bytes = json.dumps(msg_copy).encode("utf-8")
     buffers.append(json_bytes)
@@ -92,7 +91,7 @@ def serialize_msg_to_ws_default(msg):
 def deserialize_msg_from_ws_default(ws_msg):
     """Deserialize a message using the default protocol."""
     if isinstance(ws_msg, str):
-        return json.loads(ws_msg.encode('utf-8'))
+        return json.loads(ws_msg.encode("utf-8"))
     else:
         nbufs = int.from_bytes(ws_msg[:4], byteorder="big")
         offsets = []
