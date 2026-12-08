@@ -1309,7 +1309,7 @@ class KernelWebSocketClient(KernelClientABC):
         while not self.is_alive():
             if time.time() > abs_timeout:
                 message = (
-                    f"Kernel didn't respond to heartbeats in {timeout:d} seconds and timed out"
+                    f"Kernel didn't respond to heartbeats in {timeout} seconds and timed out"
                 )
                 raise RuntimeError(message)
             time.sleep(0.2)
@@ -1339,7 +1339,7 @@ class KernelWebSocketClient(KernelClientABC):
 
                 # Check if current time is ready check time plus timeout
                 if time.time() > abs_timeout:
-                    emsg = f"Kernel didn't respond in {timeout:d} seconds"
+                    emsg = f"Kernel didn't respond in {timeout} seconds"
                     raise TimeoutError(emsg)
 
             # Flush IOPub channel

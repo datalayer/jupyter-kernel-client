@@ -3,6 +3,7 @@
 # BSD 3-Clause License
 
 import queue
+import time
 from threading import Event, Timer
 from unittest.mock import Mock
 from urllib.parse import parse_qs, urlparse
@@ -193,3 +194,27 @@ def test_start_channels_ignores_reserved_extra_token_when_kernel_token_is_none(m
     parsed = parse_qs(urlparse(captured["url"]).query)
     assert "token" not in parsed
     assert parsed["extra"] == ["x"]
+
+
+def test_wait_for_ready_heartbeat_float_timeout(monkeypatch):
+    client = KernelWebSocketClient(endpoint="ws://example.test")
+    monkeypatch.setattr(client, "is_alive", Mock(return_value=False))
+
+    with pytest.raises(RuntimeError, match=r"heartbeats in 0\.3 seconds"):
+        client.wait_for_ready(timeout=0.3)
+
+
+def test_wait_for_ready_kernel_info_float_timeout(monkeypatch):
+    client = KernelWebSocketClient(endpoint="ws://example.test")
+    monkeypatch.setattr(client, "is_alive", Mock(return_value=True))
+    monkeypatch.setattr(client, "kernel_info", Mock(return_value="message-id"))
+
+    def empty_after_pause(timeout=1):
+        time.sleep(0.05)
+        raise queue.Empty
+
+    client._shell_channel = Mock()
+    client._shell_channel.get_msg.side_effect = empty_after_pause
+
+    with pytest.raises(TimeoutError, match=r"respond in 0\.5 seconds"):
+        client.wait_for_ready(timeout=0.5)
