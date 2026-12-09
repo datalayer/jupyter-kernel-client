@@ -8,6 +8,12 @@
 
 ## Unreleased
 
+## 1.2.0
+
+- Require Python 3.11 or later and test Python 3.11, 3.12, and 3.13.
+
+## 1.1.1
+
 ### Added
 
 - Add `wait_for_iopub()` and `async_wait_for_iopub()`: wait until a `jupyter_client`

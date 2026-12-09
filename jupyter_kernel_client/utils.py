@@ -14,7 +14,8 @@ Code source:
 from __future__ import annotations
 
 import json
-from datetime import datetime, timedelta, timezone, tzinfo
+from datetime import UTC as DATETIME_UTC
+from datetime import datetime, timedelta, tzinfo
 from typing import Any
 
 
@@ -227,7 +228,7 @@ class tzUTC(tzinfo):  # noqa: N801
 
 def utcnow() -> datetime:
     """Return timezone-aware UTC timestamp"""
-    return datetime.now(timezone.utc)
+    return datetime.now(DATETIME_UTC)
 
 
 UTC = tzUTC()  # type:ignore[abstract]

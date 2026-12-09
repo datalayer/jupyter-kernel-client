@@ -13,7 +13,7 @@ authors = [
 ]
 dynamic = ["version"]
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 keywords = ["Jupyter"]
 classifiers = [
   "Intended Audience :: Developers",
@@ -21,6 +21,9 @@ classifiers = [
   "License :: OSI Approved :: BSD License",
   "Programming Language :: Python",
   "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
   "Framework :: Jupyter",
 ]
 dependencies = [
@@ -41,8 +44,7 @@ test = [
   # ipykernel 7.0 to 7.3 can strand a shell request for good: the reply is sent
   # raw on the socket the shell thread reads through a ZMQStream, which loses
   # the read edge (ipython/ipykernel#1529, fixed in 7.4, which needs 3.11).
-  "ipykernel<7; python_version < '3.11'",
-  "ipykernel>=7.4; python_version >= '3.11'",
+  "ipykernel>=7.4",
   "jupyter_server>=2.10,<3",
   "numpy",
   "pandas",
@@ -101,7 +103,7 @@ warn_unused_ignores = true
 warn_redundant_casts = true
 
 [tool.ruff]
-target-version = "py310"
+target-version = "py311"
 line-length = 100
 exclude = ["tests"]
 
@@ -142,8 +144,7 @@ dev = [
     {include-group = "test"}
 ]
 test = [
-    "ipykernel>=6.31.0,<7; python_version < '3.11'",
-    "ipykernel>=7.4; python_version >= '3.11'",
+    "ipykernel>=7.4",
     "jupyter-server>=2.17.0",
     "numpy>=2.0.2",
     "pandas>=2.3.3",
