@@ -9,7 +9,7 @@ from __future__ import annotations
 from enum import Enum
 
 
-class KernelState(str, Enum):
+class KernelState(str, Enum):  # noqa: UP042 - preserve Enum's string formatting
     """Execution state reported by a Jupyter kernel or server."""
 
     UNKNOWN = "unknown"
