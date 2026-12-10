@@ -1372,6 +1372,8 @@ class KernelWebSocketClient(KernelClientABC):
         else:
             self.log.debug(msg)
         self.connection_ready.clear()
+        # Wake execute_interactive() so it notices the lost connection
+        self._message_received.set()
 
     def _on_message(self, s: websocket.WebSocket, message: bytes) -> None:
         if self._subprotocol == JupyterSubprotocol.DEFAULT:
