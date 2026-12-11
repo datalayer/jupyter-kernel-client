@@ -8,6 +8,13 @@
 
 ## Unreleased
 
+### Fixed
+
+- `KernelHttpManager.start_kernel()` no longer requests `//api/kernels` when `server_url`
+  ends with a slash (`http://localhost:8888/`). A Jupyter server answers that URL with
+  404, so the client could not start a kernel; listing and the other kernel requests
+  already joined the URL correctly.
+
 ## 1.2.0
 
 - Require Python 3.11 or later and test Python 3.11, 3.12, and 3.13.

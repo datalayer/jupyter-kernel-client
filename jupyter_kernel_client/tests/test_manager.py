@@ -4,6 +4,10 @@
 #
 # BSD 3-Clause License
 
+from unittest import mock
+
+import pytest
+
 from jupyter_kernel_client.manager import KernelHttpManager, fetch
 from jupyter_kernel_client import JupyterKernelClient
 
@@ -29,6 +33,24 @@ def test_fetch_preserves_provider_authorization_and_queries_jupyter_token(monkey
 
     assert captured["headers"]["Authorization"] == "Bearer provider-token"
     assert captured["params"]["token"] == "jupyter-token"
+
+
+@pytest.mark.parametrize("server_url", ["http://localhost:8888", "http://localhost:8888/"])
+def test_start_kernel_and_list_kernels_use_the_same_url(server_url):
+    manager = KernelHttpManager(server_url=server_url, token="t")
+
+    with mock.patch("jupyter_kernel_client.manager.fetch") as mock_fetch:
+        mock_fetch.return_value.json.return_value = {"id": "abc", "execution_state": "starting"}
+        manager.start_kernel("python3")
+        start_url = mock_fetch.call_args.args[0]
+
+    with mock.patch("jupyter_kernel_client.manager.fetch") as mock_fetch:
+        mock_fetch.return_value.json.return_value = []
+        manager.list_kernels()
+        list_url = mock_fetch.call_args.args[0]
+
+    assert start_url == "http://localhost:8888/api/kernels"
+    assert list_url == "http://localhost:8888/api/kernels"
 
 
 def test_list_kernels(jupyter_server):

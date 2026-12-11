@@ -262,7 +262,7 @@ class KernelHttpManager(LoggingConfigurable):
             )
 
         response = fetch(
-            f"{self.server_url}/api/kernels",
+            url_path_join(self.server_url, "api/kernels"),
             token=self.token,
             method="POST",
             json={"name": name, "path": path},
