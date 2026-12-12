@@ -7,6 +7,8 @@
 from unittest import mock
 
 import pytest
+import requests
+from requests.exceptions import HTTPError
 
 from jupyter_kernel_client.manager import KernelHttpManager, fetch
 from jupyter_kernel_client import JupyterKernelClient
@@ -51,6 +53,24 @@ def test_start_kernel_and_list_kernels_use_the_same_url(server_url):
 
     assert start_url == "http://localhost:8888/api/kernels"
     assert list_url == "http://localhost:8888/api/kernels"
+
+
+@pytest.mark.parametrize("status", [404, 410])
+def test_shutdown_kernel_forgets_a_kernel_the_server_no_longer_has(status):
+    manager = KernelHttpManager(server_url="http://localhost:8888", token="t")
+    with mock.patch("jupyter_kernel_client.manager.fetch") as mock_fetch:
+        mock_fetch.return_value.json.return_value = {"id": "abc", "execution_state": "idle"}
+        manager.start_kernel("python3")
+
+    response = requests.Response()
+    response.status_code = status
+    with mock.patch(
+        "jupyter_kernel_client.manager.fetch", side_effect=HTTPError(response=response)
+    ):
+        manager.shutdown_kernel(now=True)
+
+    # Gone from the server, so a new one can be started.
+    assert not manager.has_kernel
 
 
 def test_list_kernels(jupyter_server):

@@ -317,6 +317,9 @@ class KernelHttpManager(LoggingConfigurable):
                     "Shutdown kernel response: %s (ignored)",
                     status,
                 )
+                if status in {404, 410}:
+                    # The server no longer has the kernel: it is shut down.
+                    self.__kernel = None
             else:
                 raise
         except BaseException as e:
