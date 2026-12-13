@@ -407,7 +407,7 @@ class JupyterKernelClient(LoggingConfigurable):
 
     def is_alive(self, timeout: float = REQUEST_TIMEOUT) -> bool:
         """Is the kernel process still running?"""
-        return self._manager.is_alive()
+        return self._manager.is_alive(timeout=timeout)
 
     def restart(self, timeout: float = REQUEST_TIMEOUT) -> None:
         """Restarts a kernel."""
