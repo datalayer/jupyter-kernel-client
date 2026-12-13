@@ -6,6 +6,7 @@ import asyncio
 import os
 from platform import node
 import time
+from unittest.mock import Mock
 
 import pytest
 import numpy as np
@@ -313,3 +314,26 @@ print("Hello")"""
             }
         ]
         assert all[1]["status"] == "ok"
+
+
+@pytest.mark.parametrize(
+    "shutdown_now, expected",
+    [
+        # The shutdown request is sent on the websocket, so before it is closed.
+        (False, [("shutdown_kernel", False), "stop_channels"]),
+        # The HTTP DELETE does not need the websocket.
+        (True, ["stop_channels", ("shutdown_kernel", True)]),
+    ],
+)
+def test_stop_closes_the_websocket_after_a_deferred_shutdown(shutdown_now, expected):
+    kernel = JupyterKernelClient(server_url="http://localhost:8888", token="token")
+    calls = []
+    manager = Mock()
+    manager.has_kernel = True
+    manager.client.stop_channels.side_effect = lambda: calls.append("stop_channels")
+    manager.shutdown_kernel.side_effect = lambda now, timeout: calls.append(("shutdown_kernel", now))
+    kernel._manager = manager
+
+    kernel.stop(shutdown_kernel=True, shutdown_now=shutdown_now)
+
+    assert calls == expected
