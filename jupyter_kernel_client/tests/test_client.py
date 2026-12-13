@@ -337,3 +337,14 @@ def test_stop_closes_the_websocket_after_a_deferred_shutdown(shutdown_now, expec
     kernel.stop(shutdown_kernel=True, shutdown_now=shutdown_now)
 
     assert calls == expected
+
+
+def test_is_alive_passes_its_timeout_to_the_manager():
+    kernel = JupyterKernelClient(server_url="http://localhost:8888", token="token")
+    manager = Mock()
+    manager.is_alive.return_value = True
+    kernel._manager = manager
+
+    assert kernel.is_alive(timeout=2.5) is True
+
+    manager.is_alive.assert_called_once_with(timeout=2.5)
