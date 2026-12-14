@@ -95,3 +95,46 @@ def test_list_kernels(jupyter_server):
                 found = True
         
         assert found, f"Kernel with id {kernel_id} not found in the list of running kernels."
+
+
+def _capture_fetch(monkeypatch):
+    captured = {}
+
+    class Response:
+        def raise_for_status(self):
+            return None
+
+    def get(url, **kwargs):
+        captured.update(url=url, **kwargs)
+        return Response()
+
+    monkeypatch.setattr("jupyter_kernel_client.manager.requests.get", get)
+    return captured
+
+
+def test_fetch_preserves_lowercase_authorization_header(monkeypatch):
+    captured = _capture_fetch(monkeypatch)
+
+    fetch(
+        "https://provider.example/api/kernels",
+        token="jupyter-token",
+        headers={"authorization": "Bearer provider-token"},
+    )
+
+    assert captured["headers"]["authorization"] == "Bearer provider-token"
+    assert "Authorization" not in captured["headers"]
+    assert captured["params"]["token"] == "jupyter-token"
+
+
+def test_fetch_accepts_params_none_with_provider_authorization(monkeypatch):
+    captured = _capture_fetch(monkeypatch)
+
+    fetch(
+        "https://provider.example/api/kernels",
+        token="jupyter-token",
+        headers={"Authorization": "Bearer provider-token"},
+        params=None,
+    )
+
+    assert captured["headers"]["Authorization"] == "Bearer provider-token"
+    assert captured["params"] == {"token": "jupyter-token"}
