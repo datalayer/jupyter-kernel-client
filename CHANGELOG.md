@@ -14,6 +14,8 @@
   ends with a slash (`http://localhost:8888/`). A Jupyter server answers that URL with
   404, so the client could not start a kernel; listing and the other kernel requests
   already joined the URL correctly.
+- `fetch()` keeps a caller's `authorization` header when its name is not capitalised
+  exactly `Authorization`, and no longer raises `AttributeError` when `params=None`.
 
 ## 1.2.0
 
