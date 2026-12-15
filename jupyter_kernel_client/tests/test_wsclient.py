@@ -3,6 +3,7 @@
 # BSD 3-Clause License
 
 import queue
+import threading
 import time
 from threading import Event, Timer
 from unittest.mock import Mock
@@ -11,6 +12,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from jupyter_kernel_client import KernelState, wsclient
+from jupyter_kernel_client.tests.test_wsclient_exit import _HoldingWebSocketServer
 from jupyter_kernel_client.wsclient import KernelWebSocketClient
 
 
@@ -218,3 +220,28 @@ def test_wait_for_ready_kernel_info_float_timeout(monkeypatch):
 
     with pytest.raises(TimeoutError, match=r"respond in 0\.5 seconds"):
         client.wait_for_ready(timeout=0.5)
+
+
+def test_execute_interactive_returns_when_connection_is_lost():
+    server = _HoldingWebSocketServer()
+    client = KernelWebSocketClient(endpoint=server.endpoint, timeout=5)
+    client.start_channels()
+    assert client.connection_ready.is_set()
+    box = {}
+
+    def run():
+        try:
+            client.execute_interactive("1+1", timeout=None)
+            box["result"] = "returned"
+        except BaseException as exc:  # noqa: BLE001
+            box["result"] = exc
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    time.sleep(1.0)
+    server.close()  # the server drops the connection
+    thread.join(10)
+
+    assert not thread.is_alive(), "execute_interactive blocks forever after the websocket closed"
+    assert isinstance(box["result"], RuntimeError)
+    assert "Connection was lost" in str(box["result"])
