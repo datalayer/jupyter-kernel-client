@@ -440,6 +440,7 @@ class JupyterKernelClient(LoggingConfigurable):
         self.log.info("Starting the kernel client…")
         if not self._manager.has_kernel:
             self._manager.start_kernel(name=name, path=path, timeout=timeout)
+            self._own_kernel = True
 
         self._manager.client.start_channels()
 
