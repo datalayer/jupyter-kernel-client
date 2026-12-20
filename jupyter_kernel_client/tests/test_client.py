@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from jupyter_kernel_client import JupyterKernelClient, KernelState, VariableDescription
+from jupyter_kernel_client.wsclient import KernelWebSocketClient
 
 
 def _execute_with_retry(kernel: JupyterKernelClient, code: str, timeout: float = 60.0, attempts: int = 2):
@@ -337,6 +338,39 @@ def test_stop_closes_the_websocket_after_a_deferred_shutdown(shutdown_now, expec
     kernel.stop(shutdown_kernel=True, shutdown_now=shutdown_now)
 
     assert calls == expected
+
+
+def test_stop_releases_replacement_kernel(monkeypatch):
+    fetch = Mock(return_value=Mock(status_code=204, reason="No Content"))
+    fetch.return_value.json.side_effect = [
+        {"id": "shared", "execution_state": "idle"},
+        {"id": "fresh", "execution_state": "starting"},
+    ]
+    monkeypatch.setattr("jupyter_kernel_client.manager.fetch", fetch)
+    monkeypatch.setattr(KernelWebSocketClient, "start_channels", Mock())
+    monkeypatch.setattr(KernelWebSocketClient, "stop_channels", Mock())
+
+    kernel = JupyterKernelClient(
+        server_url="http://localhost:8888", token="token", kernel_id="shared"
+    )
+    kernel.start()
+    kernel.stop()
+    assert kernel.id == "shared"
+
+    kernel.start()
+    kernel.stop(shutdown_kernel=True)
+    kernel.start()
+    kernel.stop(shutdown_kernel=False)
+    assert kernel.id == "fresh"
+
+    kernel.start()
+    kernel.stop()
+    deleted = [
+        call.args[0].split("/")[-1]
+        for call in fetch.call_args_list
+        if call.kwargs["method"] == "DELETE"
+    ]
+    assert deleted == ["shared", "fresh"]
 
 
 def test_is_alive_passes_its_timeout_to_the_manager():
