@@ -340,6 +340,20 @@ def test_stop_closes_the_websocket_after_a_deferred_shutdown(shutdown_now, expec
     assert calls == expected
 
 
+def test_stop_closes_channels_if_deferred_shutdown_fails():
+    kernel = JupyterKernelClient(server_url="http://localhost:8888", token="token")
+    manager = Mock()
+    manager.has_kernel = True
+    manager.shutdown_kernel.side_effect = TimeoutError("refresh failed")
+    kernel._manager = manager
+
+    with pytest.raises(TimeoutError, match="refresh failed"):
+        kernel.stop(shutdown_now=False)
+
+    manager.has_kernel = False
+    manager.client.stop_channels.assert_called_once_with()
+
+
 def test_stop_releases_replacement_kernel(monkeypatch):
     fetch = Mock(return_value=Mock(status_code=204, reason="No Content"))
     fetch.return_value.json.side_effect = [

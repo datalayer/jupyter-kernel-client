@@ -463,10 +463,12 @@ class JupyterKernelClient(LoggingConfigurable):
         if self._manager and self._manager.has_kernel:
             client = self._manager.client
             shutdown = self._own_kernel if shutdown_kernel is None else shutdown_kernel
-            if shutdown and not shutdown_now:
-                # The shutdown request travels on the websocket: send it before closing it.
-                self._manager.shutdown_kernel(now=False, timeout=timeout)
-            client.stop_channels()
+            try:
+                if shutdown and not shutdown_now:
+                    # The shutdown request travels on the websocket: send it before closing it.
+                    self._manager.shutdown_kernel(now=False, timeout=timeout)
+            finally:
+                client.stop_channels()
             if shutdown and shutdown_now:
                 self._manager.shutdown_kernel(now=True, timeout=timeout)
 
